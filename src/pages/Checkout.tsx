@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useShop, useCartLines, useText } from '../store/ShopContext';
 import type { Fulfillment } from '../types';
-import { packagingName, packagingPrice } from '../data/packaging';
+import { packagingName } from '../data/packaging';
 import {
   addDays,
   closureFor,
@@ -309,7 +309,7 @@ export function Checkout() {
                 product.location === 'vetrina'
                   ? packagingName(state.packaging, packagingId)
                   : undefined;
-              const packPrice = pack ? packagingPrice(state.packaging, packagingId) : 0;
+              const packPrice = unitPrice - product.price;
               return (
                 <li key={id}>
                   <span className="summary__qty">{qty}×</span>

@@ -426,7 +426,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
                 qty: line.qty,
                 packagingId: line.packagingId,
                 unitPrice: priceWithPackaging(
-                  product.price,
+                  product,
                   state.packaging,
                   line.packagingId,
                 ),
@@ -631,7 +631,7 @@ export function useCartLines() {
             product,
             qty: line.qty,
             packagingId: line.packagingId,
-            unitPrice: priceWithPackaging(product.price, state.packaging, line.packagingId),
+            unitPrice: priceWithPackaging(product, state.packaging, line.packagingId),
           },
         ]
       : [];

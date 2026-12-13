@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { priceWithPackaging } from '../data/packaging';
 import { useShop, useText } from '../store/ShopContext';
 import { money } from '../utils';
 import './NicheShowcase.css';
@@ -38,8 +39,7 @@ export function NicheShowcase() {
 
   const index = items.findIndex((item) => item.id === openId);
   const shown = index < 0 ? null : items[index];
-  const packPrice = packaging.find((pack) => pack.id === packId)?.price ?? 0;
-  const unitPrice = (shown?.price ?? 0) + packPrice;
+  const unitPrice = shown ? priceWithPackaging(shown, packaging, packId) : 0;
 
   const triggers = useRef(new Map<string, HTMLButtonElement | null>());
   const openIdRef = useRef<string | null>(null);
@@ -242,7 +242,9 @@ export function NicheShowcase() {
                   <fieldset className="vs-pack">
                     <legend>Impacchettamento</legend>
                     <div className="vs-pack__options">
-                      {packaging.map((pack) => (
+                      {packaging.map((pack) => {
+                        const extra = priceWithPackaging(shown, packaging, pack.id) - shown.price;
+                        return (
                         <button
                           type="button"
                           key={pack.id}
@@ -252,11 +254,12 @@ export function NicheShowcase() {
                         >
                           <span className="vs-pack__name">
                             {pack.name}
-                            {pack.price > 0 && <strong>+{money(pack.price)}</strong>}
+                            {extra !== 0 && <strong>{extra > 0 ? '+' : ''}{money(extra)}</strong>}
                           </span>
                           {pack.note && <em>{pack.note}</em>}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </fieldset>
                 )}

@@ -1,4 +1,4 @@
-import type { Packaging } from '../types';
+import type { Packaging, Product } from '../types';
 
 /** Nome della confezione scelta, vuoto se non esiste più. */
 export const packagingName = (packaging: Packaging[], id?: string) =>
@@ -9,8 +9,16 @@ export const packagingPrice = (packaging: Packaging[], id?: string) =>
   packaging.find((pack) => pack.id === id)?.price ?? 0;
 
 /** Prezzo unitario effettivo: listino più confezione. */
-export const priceWithPackaging = (price: number, packaging: Packaging[], id?: string) =>
-  price + packagingPrice(packaging, id);
+export const priceWithPackaging = (product: Product, packaging: Packaging[], id?: string) => {
+  if (
+    product.id === 'panettone-tradizionale' &&
+    id === 'scatola-regalo' &&
+    packaging.some((pack) => pack.id === id)
+  ) {
+    return 40;
+  }
+  return product.price + packagingPrice(packaging, id);
+};
 
 /** Riga di carrello: lo stesso dolce con due confezioni diverse resta separato. */
 export const cartLineId = (productId: string, packagingId?: string) =>

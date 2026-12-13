@@ -65,7 +65,7 @@ export function Navbar() {
             product,
             qty: line.qty,
             packaging,
-            unitPrice: priceWithPackaging(product.price, state.packaging, line.packagingId),
+            unitPrice: priceWithPackaging(product, state.packaging, line.packagingId),
           },
         ]
       : [];
