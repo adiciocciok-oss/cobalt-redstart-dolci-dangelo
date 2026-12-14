@@ -121,8 +121,8 @@ export function NicheShowcase() {
 
         <div className="vs-hero__art">
           <img
-            src="/images/vetrina/hero-panettone.webp"
-            alt="Fetta di panettone con uvetta e canditi su un'alzata d'oro, tra decorazioni natalizie"
+            src="/images/vetrina/hero-panettone-natale.png"
+            alt="Panettone con uvetta e canditi e una fetta su un’alzata dorata, accanto all’albero di Natale"
             fetchPriority="high"
           />
         </div>
