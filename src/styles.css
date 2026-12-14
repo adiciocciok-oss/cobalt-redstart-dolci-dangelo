@@ -237,6 +237,10 @@ ul {
   color: var(--ink);
 }
 
+.field-required {
+  color: #b42318;
+}
+
 .form-error {
   font-size: 12.5px;
   color: #a4442f;
@@ -1855,6 +1859,12 @@ ul {
   border-radius: 14px;
   background: var(--cream);
   border: 1px solid var(--line-soft);
+}
+
+.summary__pickup.is-selected {
+  background: #e0f3eb;
+  border-color: #42806a;
+  color: #103a32;
 }
 
 .summary__pickup-label {

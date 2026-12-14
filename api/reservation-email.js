@@ -119,9 +119,11 @@ const readReservation = (input) => {
 /* ------------------------------------------- email di conferma al cliente */
 
 const euroFmt = (value) => euro.format(value);
+const shopPhone = '0864 567256';
+const pickupAddress = 'V.le della Repubblica 9/A, Sulmona (AQ)';
 
 /** Oggetto, HTML e testo della conferma che riceve chi ha prenotato. */
-const customerMail = (reservation, from) => {
+const customerMail = (reservation) => {
   const rows = reservation.items
     .map(
       (item) => `<tr>
@@ -141,7 +143,7 @@ const customerMail = (reservation, from) => {
     .filter(Boolean)
     .join(' · ');
   const delivery = reservation.fulfillment === 'delivery';
-  const shop = clean(from.replace(/^.*<|>.*$/g, ''), 160);
+  const address = delivery ? reservation.address : pickupAddress;
 
   const html = `<div style="background:#f7f3ea;padding:28px 16px;font-family:Georgia,'Times New Roman',serif">
     <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #ece6da;border-radius:14px;padding:28px">
@@ -160,10 +162,11 @@ const customerMail = (reservation, from) => {
         <strong>${delivery ? 'Consegna a casa' : 'Ritiro in negozio'}</strong><br>
         ${escapeHtml(when)}
         ${
-          delivery && reservation.address
-            ? `<br><span style="color:#7a7367">${escapeHtml(reservation.address)}</span>`
+          address
+            ? `<br><span style="color:#7a7367">${escapeHtml(address)}</span>`
             : ''
         }
+        <br>Telefono pasticceria: <a href="tel:+390864567256" style="color:#0c322b">${shopPhone}</a>
       </p>
 
       <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
@@ -199,7 +202,7 @@ const customerMail = (reservation, from) => {
       }
 
       <p style="margin:18px 0 0;padding-top:14px;border-top:1px dashed #ece6da;font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#7a7367">
-        Per modificare o annullare, rispondi a questa email${shop ? ` (${escapeHtml(shop)})` : ''}.
+        Non rispondere a questa email. Per modificare o annullare la prenotazione, chiama la pasticceria.
       </p>
     </div>
   </div>`;
@@ -209,7 +212,8 @@ const customerMail = (reservation, from) => {
     '',
     `Codice: ${reservation.code}`,
     `${delivery ? 'Consegna a casa' : 'Ritiro in negozio'}: ${when}`,
-    delivery && reservation.address ? `Indirizzo: ${reservation.address}` : '',
+    address ? `Indirizzo: ${address}` : '',
+    `Telefono pasticceria: ${shopPhone}`,
     '',
     ...reservation.items.map(
       (item) =>
@@ -222,7 +226,7 @@ const customerMail = (reservation, from) => {
     `Paghi ${delivery ? 'alla consegna' : 'al ritiro'}, in negozio. Non serve pagare online.`,
     reservation.notes ? `Le tue note: ${reservation.notes}` : '',
     '',
-    'Per modificare o annullare, rispondi a questa email.',
+    'Non rispondere a questa email. Per modificare o annullare la prenotazione, chiama la pasticceria.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -434,7 +438,7 @@ export default async function handler(req, res) {
     // parte, il titolare è già avvisato: la prenotazione resta valida.
     let customer = reservation.email ? 'failed' : 'skipped';
     if (reservation.email) {
-      const mail = customerMail(reservation, from);
+      const mail = customerMail(reservation);
       try {
         const reply = await fetch(RESEND_ENDPOINT, {
           method: 'POST',
@@ -445,7 +449,6 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             from,
             to: [reservation.email],
-            reply_to: to,
             subject: mail.subject,
             html: mail.html,
             text: mail.text,

@@ -254,7 +254,7 @@ export function Checkout() {
             </header>
             <div className="field-row">
               <label className="field">
-                <span>Nome e cognome</span>
+                <span>Nome e cognome <span className="field-required" aria-hidden="true">*</span></span>
                 <input
                   type="text"
                   value={name}
@@ -268,7 +268,7 @@ export function Checkout() {
                 />
               </label>
               <label className="field">
-                <span>Telefono</span>
+                <span>Telefono <span className="field-required" aria-hidden="true">*</span></span>
                 <input
                   type="tel"
                   value={phone}
@@ -284,7 +284,7 @@ export function Checkout() {
             </div>
 
             <label className="field">
-              <span>Email (obbligatoria)</span>
+              <span>Email (obbligatoria) <span className="field-required" aria-hidden="true">*</span></span>
               <input
                 type="email"
                 value={email}
@@ -367,7 +367,7 @@ export function Checkout() {
             <strong>{money(total)}</strong>
           </div>
 
-          <div className="summary__pickup">
+          <div className={date ? 'summary__pickup is-selected' : 'summary__pickup'} aria-live="polite">
             <span className="summary__pickup-label">
               {mode === 'delivery' ? 'Consegna' : 'Ritiro'}
             </span>
