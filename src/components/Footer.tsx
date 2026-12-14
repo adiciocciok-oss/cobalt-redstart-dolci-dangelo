@@ -17,7 +17,7 @@ export function Footer() {
 
         <div className="footer__col">
           <h3>{t('footer.nav')}</h3>
-          <Link to="/">La vetrina di Natale</Link>
+          <Link to="/">Panettoni</Link>
           <Link to="/pasticceria">La pasticceria</Link>
           <Link to="/checkout">Il tuo carrello</Link>
         </div>
@@ -42,13 +42,7 @@ export function Footer() {
           <h3>{t('footer.contacts')}</h3>
           <a href={`tel:${state.contacts.phone.replace(/\s/g, '')}`}>{state.contacts.phone}</a>
           <span>{state.contacts.address}</span>
-          <a
-            href={`https://instagram.com/${state.contacts.instagram.replace('@', '')}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            @{state.contacts.instagram.replace('@', '')}
-          </a>
+          <a href="mailto:ordini.dolcidangelo@gmail.com">ordini.dolcidangelo@gmail.com</a>
         </div>
       </div>
 

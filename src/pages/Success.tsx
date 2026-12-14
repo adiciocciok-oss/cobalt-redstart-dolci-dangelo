@@ -50,8 +50,11 @@ export function Success() {
         <p className="confirm__lede">
           {fillText(isDelivery ? t('success.ledeDelivery') : t('success.lede'), {
             nome: reservation.name.split(' ')[0],
-            data: longDate(reservation.date),
+            data: isDelivery ? longDate(reservation.date) : longDate(reservation.date).toLocaleLowerCase('it-IT'),
             indirizzo: reservation.address,
+            confermaEmail: reservation.email
+              ? 'Ti abbiamo inviato un’email di conferma con tutti i dettagli della tua prenotazione. Se non dovessi trovarla, ti chiediamo gentilmente di controllare anche la cartella Spam o Posta indesiderata.\n\n'
+              : '',
           })}
         </p>
 

@@ -9,16 +9,8 @@ export const packagingPrice = (packaging: Packaging[], id?: string) =>
   packaging.find((pack) => pack.id === id)?.price ?? 0;
 
 /** Prezzo unitario effettivo: listino più confezione. */
-export const priceWithPackaging = (product: Product, packaging: Packaging[], id?: string) => {
-  if (
-    product.id === 'panettone-tradizionale' &&
-    id === 'scatola-regalo' &&
-    packaging.some((pack) => pack.id === id)
-  ) {
-    return 40;
-  }
-  return product.price + packagingPrice(packaging, id);
-};
+export const priceWithPackaging = (product: Product, packaging: Packaging[], id?: string) =>
+  product.price + packagingPrice(packaging, id);
 
 /** Riga di carrello: lo stesso dolce con due confezioni diverse resta separato. */
 export const cartLineId = (productId: string, packagingId?: string) =>
@@ -28,9 +20,9 @@ export const cartLineId = (productId: string, packagingId?: string) =>
 export const seedPackaging: Packaging[] = [
   {
     id: 'scatola-regalo',
-    name: 'Scatola regalo',
-    note: 'Scatola rigida con nastro e biglietto',
-    price: 4,
+    name: "Busta Dolci d'Angelo",
+    note: 'inclusa nel prezzo',
+    price: 0,
   },
   {
     id: 'sacchetto-regalo',
@@ -40,8 +32,8 @@ export const seedPackaging: Packaging[] = [
   },
   {
     id: 'senza-confezione',
-    name: 'Senza confezione',
-    note: 'Il panettone così com’è, per la tavola',
-    price: 0,
+    name: 'Confezione regalo',
+    note: 'Scatola rigida con eleganti cordoncini',
+    price: 4,
   },
 ];

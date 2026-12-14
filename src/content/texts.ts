@@ -216,7 +216,7 @@ export const TEXT_FIELDS: TextField[] = [
     group: 'Conferma',
     label: 'Frase (ritiro)',
     value:
-      'Grazie {nome}! Il tuo ordine è stato messo da parte. Passa a ritirarlo {data} negli orari di apertura e mostra il codice in cassa.',
+      'Grazie, {nome}, per averci scelto!\n\n{confermaEmail}Ti aspettiamo in pasticceria {data}, per il ritiro del tuo ordine.',
     long: true,
   },
   {

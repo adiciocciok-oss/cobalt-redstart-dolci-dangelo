@@ -1,12 +1,14 @@
 import type { Product } from '../types';
 
+export const PANETTONE_BASE_PRICE = 36;
+
 export const seedProducts: Product[] = [
   // -------------------------------------------------- VETRINA DI NATALE
   {
     id: 'panettone-zafferano-albicocche',
     name: 'Panettone zafferano e albicocche',
     location: 'vetrina',
-    price: 34,
+    price: PANETTONE_BASE_PRICE,
     unit: 'cad.',
     tag: 'Zafferano in infusione, albicocche candite',
     description:
@@ -18,7 +20,7 @@ export const seedProducts: Product[] = [
     id: 'panettone-tradizionale',
     name: 'Panettone tradizionale',
     location: 'vetrina',
-    price: 28,
+    price: PANETTONE_BASE_PRICE,
     unit: 'cad.',
     tag: 'Canditi d\u2019arancia e uvetta',
     description:
@@ -30,7 +32,7 @@ export const seedProducts: Product[] = [
     id: 'panettone-mango-cioccolato',
     name: 'Panettone mango e cioccolato fondente del Venezuela',
     location: 'vetrina',
-    price: 30,
+    price: PANETTONE_BASE_PRICE,
     unit: 'cad.',
     tag: 'Mango candito, fondente del Venezuela',
     description:
@@ -42,7 +44,7 @@ export const seedProducts: Product[] = [
     id: 'panettone-mela-cannella-noci',
     name: 'Panettone mela, cannella e noci',
     location: 'vetrina',
-    price: 32,
+    price: PANETTONE_BASE_PRICE,
     unit: 'cad.',
     tag: 'Mele, cannella e noci tostate',
     description:
@@ -54,7 +56,7 @@ export const seedProducts: Product[] = [
     id: 'panettone-triplo-cioccolato',
     name: 'Panettone al triplo cioccolato',
     location: 'vetrina',
-    price: 32,
+    price: PANETTONE_BASE_PRICE,
     unit: 'cad.',
     tag: 'Fondente, latte e bianco in gocce',
     description:

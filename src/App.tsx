@@ -13,10 +13,12 @@ import { Dashboard } from './pages/Dashboard';
 import { NicheShowcase } from './components/NicheShowcase';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [pathname]);
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView();
+    else window.scrollTo({ top: 0 });
+  }, [pathname, hash]);
   return null;
 }
 

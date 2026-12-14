@@ -122,6 +122,7 @@ export interface ShopState {
   packaging: Packaging[];
   /** I panettoni della vetrina sono già stati uniti al catalogo salvato. */
   panettoniSeeded: boolean;
+  panettonePricingUpdated: boolean;
   cart: CartLine[];
   reservations: Reservation[];
   hours: WeekHours;

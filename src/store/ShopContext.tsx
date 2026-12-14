@@ -22,7 +22,7 @@ import type {
   ShopOptions,
   ShopState,
 } from '../types';
-import { seedProducts } from '../data/products';
+import { PANETTONE_BASE_PRICE, seedProducts } from '../data/products';
 import { cartLineId, priceWithPackaging, seedPackaging } from '../data/packaging';
 import { todayISO } from '../utils';
 import { defaultHours } from '../components/Reviews';
@@ -72,6 +72,7 @@ const initialState: ShopState = {
   products: seedProducts,
   packaging: seedPackaging,
   panettoniSeeded: true,
+  panettonePricingUpdated: true,
   cart: [],
   reservations: [],
   hours: defaultHours,
@@ -118,13 +119,33 @@ const loadState = (): ShopState => {
       Array.isArray(parsed.packaging) && parsed.packaging.length
         ? parsed.packaging
         : seedPackaging
-    ).map((pack: Packaging) => ({
-      ...pack,
-      price:
-        Number.isFinite(pack.price) && pack.price >= 0
-          ? Math.round(pack.price * 100) / 100
-          : (seedPackaging.find((seed) => seed.id === pack.id)?.price ?? 0),
-    }));
+    ).map((pack: Packaging) => {
+      if (pack.id === 'senza-confezione' && pack.name === 'Senza confezione') {
+        return {
+          ...pack,
+          name: 'Confezione regalo',
+          note: 'Scatola rigida con eleganti cordoncini',
+          price: 4,
+        };
+      }
+      const seedPrice = seedPackaging.find((seed) => seed.id === pack.id)?.price;
+      const updatePrice = !parsed.panettonePricingUpdated &&
+        (pack.id === 'scatola-regalo' || pack.id === 'senza-confezione');
+      return {
+        ...pack,
+        name: pack.id === 'scatola-regalo' && ['Scatola regalo', 'Confezione classica'].includes(pack.name)
+          ? "Busta Dolci d'Angelo"
+          : pack.name,
+        note: pack.id === 'scatola-regalo' &&
+          ['Scatola rigida con nastro e biglietto', 'Busta firmata Dolci d’Angelo'].includes(pack.note)
+          ? 'inclusa nel prezzo'
+          : pack.note,
+        price:
+          !updatePrice && Number.isFinite(pack.price) && pack.price >= 0
+            ? Math.round(pack.price * 100) / 100
+            : (seedPrice ?? 0),
+      };
+    });
     // Righe salvate prima delle confezioni (o senza id): prendono la prima
     // confezione disponibile e un id che tiene separati i pacchi diversi.
     const vetrina = new Set(
@@ -145,7 +166,11 @@ const loadState = (): ShopState => {
     return {
       ...initialState,
       ...parsed,
-      products: [...panettoni, ...stored],
+      products: [...panettoni, ...stored].map((product) =>
+        !parsed.panettonePricingUpdated && product.location === 'vetrina'
+          ? { ...product, price: PANETTONE_BASE_PRICE }
+          : product,
+      ),
       packaging,
       cart,
       // Offerte: i campi mancanti valgono i default (spedizione spenta).
@@ -167,6 +192,7 @@ const loadState = (): ShopState => {
         }),
       ),
       panettoniSeeded: true,
+      panettonePricingUpdated: true,
       hours: { ...defaultHours, ...(parsed.hours ?? {}) },
       contacts: { ...initialState.contacts, ...(parsed.contacts ?? {}) },
       account: { ...defaultAccount, ...(parsed.account ?? {}) },

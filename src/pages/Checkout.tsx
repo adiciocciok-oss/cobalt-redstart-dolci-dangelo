@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useShop, useCartLines, useText } from '../store/ShopContext';
 import type { Fulfillment } from '../types';
 import { packagingName } from '../data/packaging';
+import { CartQuantity } from '../components/CartQuantity';
 import {
   addDays,
   closureFor,
@@ -56,7 +57,7 @@ export function Checkout() {
   const total = subtotal + deliveryFee;
 
   // Il ritiro non chiede l'ora: si passa in giornata.
-  const emailLooksRight = !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const addressLooksRight = mode === 'pickup' || address.trim().length >= 5;
   const canBook =
     lines.length > 0 &&
@@ -73,7 +74,7 @@ export function Checkout() {
       return;
     }
     if (!emailLooksRight) {
-      setError('Controlla l’indirizzo email.');
+      setError('Inserisci un indirizzo email valido.');
       return;
     }
     if (!canBook) {
@@ -283,7 +284,7 @@ export function Checkout() {
             </div>
 
             <label className="field">
-              <span>Email (facoltativa)</span>
+              <span>Email (obbligatoria)</span>
               <input
                 type="email"
                 value={email}
@@ -293,9 +294,10 @@ export function Checkout() {
                 }}
                 placeholder="Es. marta@email.it"
                 autoComplete="email"
+                required
               />
               <em className="field-note">
-                La usiamo solo per avvisarti se serve un chiarimento sull'ordine.
+                Riceverai a questo indirizzo la conferma del tuo ordine.
               </em>
             </label>
           </section>
@@ -312,7 +314,6 @@ export function Checkout() {
               const packPrice = unitPrice - product.price;
               return (
                 <li key={id}>
-                  <span className="summary__qty">{qty}×</span>
                   <span className="summary__name">
                     {product.name}
                     <em>{product.unit}</em>
@@ -323,16 +324,13 @@ export function Checkout() {
                       </span>
                     )}
                   </span>
+                  <strong>{money(unitPrice * qty)}</strong>
                   <div className="summary__line-actions">
-                    <strong>{money(unitPrice * qty)}</strong>
-                    <button
-                      type="button"
-                      className="summary__add"
-                      aria-label={`Aggiungi 1 pezzo: ${product.name}${pack ? `, ${pack}` : ''}`}
-                      onClick={() => setQty(id, qty + 1)}
-                    >
-                      +1 pz
-                    </button>
+                    <CartQuantity
+                      label={pack ? `${product.name}, ${pack}` : product.name}
+                      quantity={qty}
+                      onChange={(quantity) => setQty(id, quantity)}
+                    />
                     <button
                       type="button"
                       className="cart-line__remove"
@@ -346,6 +344,10 @@ export function Checkout() {
               );
             })}
           </ul>
+
+          <Link to="/#panettoni" className="btn btn--ghost btn--ghost-dark btn--block summary__back">
+            Aggiungi altri panettoni
+          </Link>
 
           <div className="summary__rows">
             <div>
@@ -414,9 +416,6 @@ export function Checkout() {
             {t('checkout.submit')}
           </button>
           <p className="summary__note">{t('checkout.note')}</p>
-          <Link to="/" className="summary__back">
-            Aggiungi altri dolci
-          </Link>
         </aside>
       </form>
     </section>

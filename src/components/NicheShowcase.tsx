@@ -26,25 +26,26 @@ const Star = () => (
 export function NicheShowcase() {
   const { state, products, addToCart } = useShop();
   const t = useText();
-  const packaging = state.packaging;
+  const packaging = state.packaging.filter((pack) => pack.id !== 'sacchetto-regalo');
   const navigate = useNavigate();
-  const items = products.filter((product) => product.location === 'vetrina');
+  const items = products
+    .filter((product) => product.location === 'vetrina')
+    .sort((a, b) => Number(b.id === 'panettone-tradizionale') - Number(a.id === 'panettone-tradizionale'));
   const defaultPack = packaging[0]?.id ?? '';
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [packId, setPackId] = useState(defaultPack);
   const [photo, setPhoto] = useState<string | null>(null);
-  const [added, setAdded] = useState(false);
 
   const index = items.findIndex((item) => item.id === openId);
   const shown = index < 0 ? null : items[index];
-  const unitPrice = shown ? priceWithPackaging(shown, packaging, packId) : 0;
+  const selectedPackId = packaging.some((pack) => pack.id === packId) ? packId : defaultPack;
+  const unitPrice = shown ? priceWithPackaging(shown, packaging, selectedPackId) : 0;
 
   const triggers = useRef(new Map<string, HTMLButtonElement | null>());
   const openIdRef = useRef<string | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const addedTimer = useRef<number | undefined>(undefined);
 
   openIdRef.current = openId;
 
@@ -60,8 +61,6 @@ export function NicheShowcase() {
     setQty(1);
     setPackId(defaultPack);
     setPhoto(null);
-    setAdded(false);
-    window.clearTimeout(addedTimer.current);
   }, [openId, defaultPack]);
 
   // Scheda aperta: Esc chiude, il fondo non scorre e il focus entra nella scheda.
@@ -82,29 +81,15 @@ export function NicheShowcase() {
     };
   }, [shown !== null, close]);
 
-  useEffect(() => () => window.clearTimeout(addedTimer.current), []);
-
   const step = (delta: number) => {
     if (index < 0) return;
     setOpenId(items[(index + delta + items.length) % items.length].id);
   };
 
-  const addSelection = () => {
-    if (shown) addToCart(shown.id, qty, packId || undefined);
-  };
-
-  const add = () => {
-    if (!shown) return;
-    addSelection();
-    setAdded(true);
-    window.clearTimeout(addedTimer.current);
-    addedTimer.current = window.setTimeout(() => setAdded(false), 2400);
-  };
-
   // Acquisto immediato: aggiunge la scelta e porta dritto al checkout.
   const buyNow = () => {
     if (!shown) return;
-    addSelection();
+    addToCart(shown.id, qty, selectedPackId || undefined);
     close();
     navigate('/checkout');
   };
@@ -161,7 +146,7 @@ export function NicheShowcase() {
                 aria-label={`${item.name}, ${money(item.price)}. ${t('vetrina.card')}`}
               >
                 <span className="vs-card__figure">
-                  <img src={item.image} alt="" loading="lazy" decoding="async" />
+                  <img src={item.image} data-product={item.id} alt="" loading="lazy" decoding="async" />
                 </span>
                 <span className="vs-card__name">{item.name}</span>
                 <span className="vs-card__price">{money(item.price)}</span>
@@ -200,7 +185,7 @@ export function NicheShowcase() {
               </button>
 
               <div className="vs-detail__art">
-                <img src={photo ?? shown.image} alt="" />
+                <img src={photo ?? shown.image} data-product={shown.id} alt="" />
                 {shown.images && shown.images.length > 1 && (
                   <div className="vs-thumbs" role="group" aria-label="Foto del panettone">
                     {shown.images.map((src, photoIndex) => (
@@ -240,7 +225,7 @@ export function NicheShowcase() {
 
                 {packaging.length > 0 && (
                   <fieldset className="vs-pack">
-                    <legend>Impacchettamento</legend>
+                    <legend>CONFEZIONAMENTO</legend>
                     <div className="vs-pack__options">
                       {packaging.map((pack) => {
                         const extra = priceWithPackaging(shown, packaging, pack.id) - shown.price;
@@ -248,13 +233,15 @@ export function NicheShowcase() {
                         <button
                           type="button"
                           key={pack.id}
-                          className={`vs-pack__opt ${packId === pack.id ? 'is-on' : ''}`}
+                          className={`vs-pack__opt ${selectedPackId === pack.id ? 'is-on' : ''}`}
                           onClick={() => setPackId(pack.id)}
-                          aria-pressed={packId === pack.id}
+                          aria-pressed={selectedPackId === pack.id}
                         >
                           <span className="vs-pack__name">
                             {pack.name}
-                            {extra !== 0 && <strong>{extra > 0 ? '+' : ''}{money(extra)}</strong>}
+                            {pack.id !== 'scatola-regalo' && extra !== 0 && (
+                              <strong>{extra > 0 ? '+' : ''}{money(extra)}</strong>
+                            )}
                           </span>
                           {pack.note && <em>{pack.note}</em>}
                         </button>
@@ -284,22 +271,10 @@ export function NicheShowcase() {
                       +
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    className={`vs-add${added ? ' is-added' : ''}`}
-                    onClick={add}
-                  >
-                    {added
-                      ? qty > 1
-                        ? "Aggiunti all'Ordine"
-                        : "Aggiunto all'Ordine"
-                      : "Aggiungi all'Ordine"}
+                  <button type="button" className="vs-buynow" onClick={buyNow}>
+                    Ordina ora e ritira in pasticceria · {money(unitPrice * qty)}
                   </button>
                 </div>
-
-                <button type="button" className="vs-buynow" onClick={buyNow}>
-                  Ordina ora e ritira in pasticceria · {money(unitPrice * qty)}
-                </button>
 
                 <div className="vs-detail__nav">
                   <button type="button" onClick={() => step(-1)} aria-label="Panettone precedente">
@@ -334,9 +309,6 @@ export function NicheShowcase() {
           document.body,
         )}
 
-      <p className="vs-sr" role="status" aria-live="polite">
-        {added && shown ? `${shown.name} aggiunto al carrello` : ''}
-      </p>
     </section>
   );
 }

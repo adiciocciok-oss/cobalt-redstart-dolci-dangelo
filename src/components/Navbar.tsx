@@ -4,6 +4,7 @@ import { useShop, useText } from '../store/ShopContext';
 import type { Location } from '../types';
 import { packagingName, priceWithPackaging } from '../data/packaging';
 import { money } from '../utils';
+import { CartQuantity } from './CartQuantity';
 
 /** Rotta della sezione in cui vive un dolce. */
 const routeFor = (location: Location) =>
@@ -85,7 +86,7 @@ export function Navbar() {
         <div className="nav__right">
           <nav className="nav__links" aria-label="Navigazione principale">
             <NavLink to="/" end className={({ isActive }) => (isActive ? 'is-active' : '')}>
-              <span>Vetrina</span>
+              <span>Panettoni</span>
             </NavLink>
           </nav>
 
@@ -174,23 +175,11 @@ export function Navbar() {
                                 : ''}
                             </span>
                           )}
-                          <span className="stepper stepper--sm">
-                            <button
-                              type="button"
-                              onClick={() => setQty(id, qty - 1)}
-                              aria-label={`Riduci ${product.name}${packaging ? `, ${packaging}` : ''}`}
-                            >
-                              −
-                            </button>
-                            <span aria-live="polite">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => setQty(id, qty + 1)}
-                              aria-label={`Aumenta ${product.name}${packaging ? `, ${packaging}` : ''}`}
-                            >
-                              +
-                            </button>
-                          </span>
+                          <CartQuantity
+                            label={packaging ? `${product.name}, ${packaging}` : product.name}
+                            quantity={qty}
+                            onChange={(quantity) => setQty(id, quantity)}
+                          />
                         </span>
                         <span className="cart-line__right">
                           <strong>{money(unitPrice * qty)}</strong>
