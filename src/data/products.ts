@@ -1,6 +1,7 @@
 import type { Product } from '../types';
 
 export const PANETTONE_BASE_PRICE = 36;
+export const APPLE_PANETTONE_IMAGE = '/images/panettoni/mela-cannella-noci-senza-riflesso.png';
 
 export const seedProducts: Product[] = [
   // -------------------------------------------------- VETRINA DI NATALE
@@ -50,7 +51,7 @@ export const seedProducts: Product[] = [
     description:
       'Mele a cubetti, cannella in stecche e noci tostate: l\u2019impasto resta umido e il profumo ricorda una crostata appena sfornata.',
     ingredients: ['Farina tipo 0', 'Burro', 'Tuorlo d\u2019uovo', 'Zucchero', 'Mele', 'Noci', 'Cannella', 'Lievito madre'],
-    image: '/images/panettoni/mela-cannella-noci.webp',
+    image: APPLE_PANETTONE_IMAGE,
   },
   {
     id: 'panettone-triplo-cioccolato',

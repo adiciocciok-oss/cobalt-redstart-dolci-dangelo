@@ -17,6 +17,14 @@ import './NicheShowcase.css';
 /** Massimo per singolo panettone: lo stesso tetto che applica la function dell'email. */
 const MAX_QTY = 20;
 
+const showcaseOrder: Record<string, number> = {
+  'panettone-tradizionale': -5,
+  'panettone-zafferano-albicocche': -4,
+  'panettone-mango-cioccolato': -3,
+  'panettone-triplo-cioccolato': -2,
+  'panettone-mela-cannella-noci': -1,
+};
+
 const Star = () => (
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M12 0l2.1 9.9L24 12l-9.9 2.1L12 24l-2.1-9.9L0 12l9.9-2.1z" fill="currentColor" />
@@ -30,7 +38,7 @@ export function NicheShowcase() {
   const navigate = useNavigate();
   const items = products
     .filter((product) => product.location === 'vetrina')
-    .sort((a, b) => Number(b.id === 'panettone-tradizionale') - Number(a.id === 'panettone-tradizionale'));
+    .sort((a, b) => (showcaseOrder[a.id] ?? 0) - (showcaseOrder[b.id] ?? 0));
   const defaultPack = packaging[0]?.id ?? '';
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -121,8 +129,8 @@ export function NicheShowcase() {
 
         <div className="vs-hero__art">
           <img
-            src="/images/vetrina/hero-panettone-natale.png"
-            alt="Panettone con uvetta e canditi e una fetta su un’alzata dorata, accanto all’albero di Natale"
+            src="/images/vetrina/hero-panettone-alzata-vetro.png"
+            alt="Panettone con uvetta e canditi e una fetta su un’alzata in vetro, accanto all’albero di Natale"
             fetchPriority="high"
           />
         </div>

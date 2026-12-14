@@ -22,7 +22,7 @@ import type {
   ShopOptions,
   ShopState,
 } from '../types';
-import { PANETTONE_BASE_PRICE, seedProducts } from '../data/products';
+import { APPLE_PANETTONE_IMAGE, PANETTONE_BASE_PRICE, seedProducts } from '../data/products';
 import { cartLineId, priceWithPackaging, seedPackaging } from '../data/packaging';
 import { todayISO } from '../utils';
 import { defaultHours } from '../components/Reviews';
@@ -104,7 +104,12 @@ const loadState = (): ShopState => {
     const parsed = JSON.parse(raw) as Partial<ShopState>;
     // An empty array is a real state (catalogue cleared on purpose): only a
     // missing list falls back to the seeds.
-    const stored = Array.isArray(parsed.products) ? parsed.products : seedProducts;
+    const stored = (Array.isArray(parsed.products) ? parsed.products : seedProducts).map(
+      (product) => product.id === 'panettone-mela-cannella-noci' &&
+        product.image === '/images/panettoni/mela-cannella-noci.webp'
+        ? { ...product, image: APPLE_PANETTONE_IMAGE }
+        : product,
+    );
     // I panettoni di Natale arrivano dai seed: chi aveva già un catalogo
     // salvato li riceve una volta sola, così restano eliminabili dalla dashboard.
     const panettoni = parsed.panettoniSeeded
