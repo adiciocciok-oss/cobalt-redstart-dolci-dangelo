@@ -85,7 +85,7 @@ export const TEXT_FIELDS: TextField[] = [
     key: 'vetrina.pick',
     group: 'Vetrina di Natale',
     label: 'Titolo sopra i panettoni',
-    value: 'Scegli il tuo panettone',
+    value: 'Scegli il tuo panettone artigianale',
   },
   {
     key: 'vetrina.card',

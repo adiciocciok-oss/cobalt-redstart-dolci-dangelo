@@ -117,7 +117,7 @@ export function NicheShowcase() {
           </p>
           <h1 className="vs-hero__title">
             {t('vetrina.title1')}
-            <br />
+            <br className="vs-hero__title-break" />{' '}
             {t('vetrina.title2')}
             <br />
             <em>{t('vetrina.title3')}</em>
@@ -127,18 +127,28 @@ export function NicheShowcase() {
           </button>
         </div>
 
-        <div className="vs-hero__art">
+        <picture className="vs-hero__art">
+          <source
+            media="(width > 860px)"
+            srcSet="/images/vetrina/hero-panettone-desktop-avorio.jpg"
+            width={1536}
+            height={1024}
+          />
           <img
-            src="/images/vetrina/hero-panettone-alzata-vetro.png"
-            alt="Panettone con uvetta e canditi e una fetta su un’alzata in vetro, accanto all’albero di Natale"
+            src="/images/vetrina/hero-panettone-cristalli.jpg"
+            width={1024}
+            height={1536}
+            alt="Panettone con uvetta e canditi su un’alzata dorata, sotto rami di abete e cristalli natalizi"
             fetchPriority="high"
           />
-        </div>
+        </picture>
       </div>
 
       <div className="vs-pick" id="panettoni">
         <h2 className="vs-pick__title">
+          <Star />
           <span>{t('vetrina.pick')}</span>
+          <Star />
         </h2>
 
         <ul className="vs-grid">

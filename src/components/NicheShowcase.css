@@ -35,11 +35,12 @@
 /* ---------------------------------------------- hero */
 .vs-hero {
   display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
-  gap: clamp(4px, 1.6vw, 28px);
-  min-height: clamp(420px, 44vw, 620px);
-  padding-left: var(--vs-pad-x);
+  gap: clamp(20px, 5vw, 80px);
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: var(--vs-pad-x);
 }
 
 .vs-hero__copy {
@@ -78,15 +79,9 @@
 }
 
 .vs-hero__art {
-  align-self: stretch;
-  min-height: clamp(300px, 40vw, 590px);
-  /* la foto si scioglie nel fondo bianco a sinistra e in basso */
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%),
-    linear-gradient(180deg, #000 84%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 30%),
-    linear-gradient(180deg, #000 84%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 0 0 18px 18px;
 }
 
 .vs-hero__art img {
@@ -94,7 +89,34 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 62% 50%;
+  object-position: center 83%;
+}
+
+@media (width > 860px) {
+  .vs-hero {
+    grid-template: "hero" auto / minmax(0, 1fr);
+    gap: 0;
+    max-width: 1440px;
+    padding-inline: 0;
+  }
+
+  .vs-hero__copy {
+    grid-area: hero;
+    z-index: 1;
+    max-width: min(45%, 550px);
+    margin-left: var(--vs-pad-x);
+    padding: 24px 0;
+  }
+
+  .vs-hero__art {
+    grid-area: hero;
+    aspect-ratio: 16 / 9;
+    border-radius: 0 0 18px 18px;
+  }
+
+  .vs-hero__art img {
+    object-position: center;
+  }
 }
 
 /* ---------------------------------------------- invito */
@@ -148,6 +170,11 @@
   letter-spacing: -0.01em;
   text-align: center;
   color: var(--vs-green);
+}
+
+.vs-pick__title > svg {
+  flex: none;
+  color: var(--vs-gold);
 }
 
 .vs-pick__title::before,
@@ -725,28 +752,47 @@
 
 @media (max-width: 860px) {
   .vs-hero {
-    grid-template-columns: 1fr;
+    grid-template: "hero" auto / minmax(0, 1fr);
     gap: 0;
-    min-height: 0;
-    padding-left: 0;
+    max-width: 520px;
+    padding-inline: 0;
   }
 
   .vs-hero__copy {
+    grid-area: hero;
+    align-self: start;
+    z-index: 1;
     max-width: none;
-    padding: clamp(26px, 6vw, 44px) var(--vs-pad-x) clamp(18px, 4vw, 30px);
+    padding: clamp(60px, 22%, 115px) 14px 0;
+    text-align: center;
+  }
+
+  .vs-hero__orn {
+    display: none;
+  }
+
+  .vs-hero__title {
+    font-size: clamp(29px, 8vw, 46px);
+  }
+
+  .vs-hero__title-break {
+    display: none;
+  }
+
+  .vs-hero .vs-cta {
+    margin-top: clamp(12px, 4vw, 20px);
+    min-height: 44px;
+    padding-block: 10px;
   }
 
   .vs-hero__art {
-    min-height: 0;
-    height: clamp(280px, 68vw, 520px);
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
-    -webkit-mask-composite: source-over;
-    mask-composite: add;
+    grid-area: hero;
+    aspect-ratio: 2 / 3;
+    border-radius: 0;
   }
 
   .vs-hero__art img {
-    object-position: 58% 52%;
+    object-position: center;
   }
 
   .vs-detail__panel {

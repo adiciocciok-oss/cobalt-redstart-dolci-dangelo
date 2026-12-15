@@ -148,9 +148,7 @@ const customerMail = (reservation) => {
     .join(' · ');
   const delivery = reservation.fulfillment === 'delivery';
   const address = delivery ? reservation.address : pickupAddress;
-  const pickupReminder = reservation.pickupHours.length
-    ? `Ti ricordiamo che in questa giornata saremo aperti ${reservation.pickupHours.map(({ from, to }) => `dalle ${from} alle ${to}`).join(' e ')}.`
-    : '';
+  const pickupHours = openingHoursLabel({ windows: reservation.pickupHours });
 
   const html = `<div style="background:#f7f3ea;padding:28px 16px;font-family:Georgia,'Times New Roman',serif">
     <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #ece6da;border-radius:14px;padding:28px">
@@ -168,7 +166,7 @@ const customerMail = (reservation) => {
       <p style="margin:0 0 18px;padding:14px 16px;background:#f7f3ea;border-radius:10px;font-family:Helvetica,Arial,sans-serif;font-size:14px;color:#1b2b26">
         <strong>${delivery ? 'Consegna a casa' : 'Ritiro in pasticceria'}</strong><br>
         ${escapeHtml(when)}
-        ${pickupReminder ? `<br><span>${escapeHtml(pickupReminder)}</span>` : ''}
+        ${pickupHours ? `<br><strong>Orari di apertura:</strong> ${escapeHtml(pickupHours)}` : ''}
         ${
           address
             ? `<br><span style="color:#7a7367">${escapeHtml(address)}</span>`
@@ -220,7 +218,7 @@ const customerMail = (reservation) => {
     '',
     `Codice: ${reservation.code}`,
     `${delivery ? 'Consegna a casa' : 'Ritiro in pasticceria'}: ${when}`,
-    pickupReminder,
+    pickupHours ? `Orari di apertura: ${pickupHours}` : '',
     address ? `Indirizzo: ${address}` : '',
     `Telefono pasticceria: ${shopPhone}`,
     '',
