@@ -53,6 +53,7 @@ export interface Reservation {
   date: string;
   /** Ora dell'appuntamento. Vuota per il ritiro: si passa in giornata. */
   time: string;
+  pickupHours?: HoursWindow[];
   items: ReservationItem[];
   notes: string;
   /** Come riceve l'ordine il cliente. */

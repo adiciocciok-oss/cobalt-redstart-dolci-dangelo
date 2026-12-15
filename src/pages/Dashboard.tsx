@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useShop } from '../store/ShopContext';
 import { Stars } from '../components/Stars';
 import { longDate, money, todayISO, WEEKDAYS, hoursSummary } from '../utils';
+import { openingHoursLabel, specialHours } from '../../lib/opening-hours.js';
 import type { DayHours, HoursWindow, Location, Packaging, Product, Reservation } from '../types';
 import { buildVariants, readPhotoFile, type PhotoVariant } from '../imageVariants';
 import { loadNotifyEmail, saveNotifyEmail as saveNotifyEmailOnServer } from '../admin';
@@ -369,7 +370,7 @@ function Bookings() {
 }
 
 function OpeningHours() {
-  const { state, updateDay, addClosure, removeClosure } = useShop();
+  const { state, updateDay, addClosure, removeClosure, publishOpeningSchedule, scheduleError } = useShop();
   const [special, setSpecial] = useState({ label: '', from: todayISO(), to: todayISO() });
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -416,12 +417,29 @@ function OpeningHours() {
         title="Apertura e chiusure"
         text="Gli orari qui sotto decidono i giorni e le fasce disponibili nel checkout dei clienti."
       />
+      {scheduleError && <p className="form-error" role="alert">{scheduleError}</p>}
+
+      <section className="dash-section">
+        <div className="dash-section__head">
+          <h2 className="dash-section__title">Orari speciali di Natale e Capodanno</h2>
+        </div>
+        <ul>
+          {Object.entries(specialHours).map(([date, opening]) => (
+            <li key={date}>{longDate(date)} · {opening.closed ? 'Chiuso' : openingHoursLabel(opening)}</li>
+          ))}
+        </ul>
+      </section>
 
       <section className="dash-section">
         <div className="dash-section__head">
           <h2 className="dash-section__title">Orario settimanale</h2>
           <span className="dash-section__note">Salvataggio automatico</span>
         </div>
+        {!import.meta.env.DEV && (
+          <button type="button" className="mini-btn" onClick={publishOpeningSchedule}>
+            Pubblica gli orari sul sito
+          </button>
+        )}
         <div className="hours-table">
           {days.map((day) => {
             const key = String(day.day);

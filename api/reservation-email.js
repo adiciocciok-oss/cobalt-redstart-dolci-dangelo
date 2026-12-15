@@ -23,7 +23,8 @@
  */
 
 import { isSameSite, readJsonBody } from '../lib/request.js';
-import { readNotifyEmail, storeReady } from '../lib/settings-store.js';
+import { readNotifyEmail, readOpeningSchedule, storeReady } from '../lib/settings-store.js';
+import { defaultHours, openingHoursFor, openingHoursLabel, specialHours } from '../lib/opening-hours.js';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -113,6 +114,9 @@ const readReservation = (input) => {
     total,
     items,
     dateLabel: longDate(date),
+    pickupHours: (Array.isArray(input.pickupHours) ? input.pickupHours.slice(0, 8) : []).filter(
+      (window) => window && TIME_RE.test(window.from) && TIME_RE.test(window.to) && window.from < window.to,
+    ),
   };
 };
 
@@ -144,6 +148,9 @@ const customerMail = (reservation) => {
     .join(' · ');
   const delivery = reservation.fulfillment === 'delivery';
   const address = delivery ? reservation.address : pickupAddress;
+  const pickupReminder = reservation.pickupHours.length
+    ? `Ti ricordiamo che in questa giornata saremo aperti ${reservation.pickupHours.map(({ from, to }) => `dalle ${from} alle ${to}`).join(' e ')}.`
+    : '';
 
   const html = `<div style="background:#f7f3ea;padding:28px 16px;font-family:Georgia,'Times New Roman',serif">
     <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #ece6da;border-radius:14px;padding:28px">
@@ -159,8 +166,9 @@ const customerMail = (reservation) => {
       </p>
 
       <p style="margin:0 0 18px;padding:14px 16px;background:#f7f3ea;border-radius:10px;font-family:Helvetica,Arial,sans-serif;font-size:14px;color:#1b2b26">
-        <strong>${delivery ? 'Consegna a casa' : 'Ritiro in negozio'}</strong><br>
+        <strong>${delivery ? 'Consegna a casa' : 'Ritiro in pasticceria'}</strong><br>
         ${escapeHtml(when)}
+        ${pickupReminder ? `<br><span>${escapeHtml(pickupReminder)}</span>` : ''}
         ${
           address
             ? `<br><span style="color:#7a7367">${escapeHtml(address)}</span>`
@@ -211,7 +219,8 @@ const customerMail = (reservation) => {
     `Grazie ${reservation.name}, la tua prenotazione è confermata.`,
     '',
     `Codice: ${reservation.code}`,
-    `${delivery ? 'Consegna a casa' : 'Ritiro in negozio'}: ${when}`,
+    `${delivery ? 'Consegna a casa' : 'Ritiro in pasticceria'}: ${when}`,
+    pickupReminder,
     address ? `Indirizzo: ${address}` : '',
     `Telefono pasticceria: ${shopPhone}`,
     '',
@@ -310,11 +319,24 @@ export default async function handler(req, res) {
 
   let to = '';
   try {
+    const schedule = await readOpeningSchedule();
+    const day = openingHoursFor(reservation.date, schedule?.hours ?? defaultHours, schedule?.closures ?? []);
+    if ((schedule || Object.hasOwn(specialHours, reservation.date)) && day.closed) {
+      return res.status(409).json({ error: 'closed_day' });
+    }
+    if (reservation.fulfillment === 'pickup') {
+      if (schedule || Object.hasOwn(specialHours, reservation.date) || !reservation.pickupHours.length) {
+        reservation.pickupHours = day.windows;
+      }
+    } else {
+      reservation.pickupHours = [];
+    }
     to = clean(await readNotifyEmail(), 160);
   } catch {
     return res.status(502).json({ error: 'store_error' });
   }
   if (!EMAIL_RE.test(to)) return res.status(503).json({ error: 'mail_not_configured' });
+  const pickupHours = openingHoursLabel({ windows: reservation.pickupHours });
 
   const rows = reservation.items
     .map(
@@ -346,8 +368,9 @@ export default async function handler(req, res) {
       </p>
 
       <p style="margin:0 0 18px;padding:14px 16px;background:#f7f3ea;border-radius:10px;font-family:Helvetica,Arial,sans-serif;font-size:14px;color:#1b2b26">
-        <strong>${reservation.fulfillment === 'delivery' ? 'Consegna' : 'Ritiro'}</strong>
+        <strong>${reservation.fulfillment === 'delivery' ? 'Consegna' : 'Data di ritiro'}</strong> —
         ${escapeHtml(reservation.dateLabel)}
+        ${pickupHours ? `<br><strong>Orario di apertura</strong> — ${escapeHtml(pickupHours)}` : ''}
         ${
           reservation.fulfillment === 'delivery'
             ? `<br><span style="color:#7a7367">${escapeHtml(reservation.address)}</span>`
@@ -385,9 +408,10 @@ export default async function handler(req, res) {
     `Cliente: ${reservation.name}`,
     `Telefono: ${reservation.phone}`,
     reservation.email ? `Email: ${reservation.email}` : '',
-    `${reservation.fulfillment === 'delivery' ? 'Consegna' : 'Ritiro'}: ${
+    `${reservation.fulfillment === 'delivery' ? 'Consegna' : 'Data di ritiro'} — ${
       reservation.dateLabel
     }`,
+    pickupHours ? `Orario di apertura — ${pickupHours}` : '',
     reservation.address ? `Indirizzo: ${reservation.address}` : '',
     '',
     ...reservation.items.map(

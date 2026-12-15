@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { Fragment, useMemo, useState, type FormEvent } from 'react';
+import { openingHoursFor, openingHoursLabel } from '../../lib/opening-hours.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { useShop, useCartLines, useText } from '../store/ShopContext';
 import type { Fulfillment } from '../types';
@@ -7,7 +8,6 @@ import { CartQuantity } from '../components/CartQuantity';
 import {
   addDays,
   closureFor,
-  isClosedDay,
   longDate,
   money,
   toISODate,
@@ -29,6 +29,8 @@ export function Checkout() {
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // La consegna compare solo se il titolare l'ha accesa dalla dashboard.
   const delivery = state.options.homeDelivery;
@@ -40,12 +42,14 @@ export function Checkout() {
         const current = addDays(new Date(), index);
         const iso = toISODate(current);
         const closure = closureFor(iso, state.closures);
+        const opening = openingHoursFor(iso, state.hours, state.closures);
         return {
           iso,
           day: current.getDate(),
           weekday: WEEKDAYS_SHORT[current.getDay()],
-          month: MONTHS[current.getMonth()].slice(0, 3),
-          closed: isClosedDay(iso, state.hours, state.closures),
+          month: `${MONTHS[current.getMonth()]} ${current.getFullYear()}`,
+          closed: opening.closed,
+          windows: opening.windows,
           closureLabel: closure?.label ?? null,
         };
       }),
@@ -55,50 +59,47 @@ export function Checkout() {
   const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.qty, 0);
   const deliveryFee = mode === 'delivery' ? state.options.deliveryFee : 0;
   const total = subtotal + deliveryFee;
+  const selectedDay = days.find((day) => day.iso === date && !day.closed);
 
   // Il ritiro non chiede l'ora: si passa in giornata.
   const emailLooksRight = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const addressLooksRight = mode === 'pickup' || address.trim().length >= 5;
-  const canBook =
-    lines.length > 0 &&
-    Boolean(date) &&
-    name.trim().length > 1 &&
-    phone.replace(/\D/g, '').length >= 6 &&
-    emailLooksRight &&
-    addressLooksRight;
+  const issues = {
+    date: selectedDay ? '' : 'Scegli un giorno disponibile nel calendario.',
+    name: name.trim().length > 1 ? '' : 'Inserisci nome e cognome, ad esempio Marta Caruso.',
+    phone: phone.replace(/\D/g, '').length >= 6 ? '' : 'Inserisci un numero di telefono con almeno 6 cifre.',
+    email: emailLooksRight ? '' : 'Inserisci un indirizzo email valido, ad esempio nome@esempio.it.',
+    address: addressLooksRight ? '' : 'Inserisci la via e il numero civico, ad esempio Via Roma 12.',
+  };
+  const firstIssue = Object.entries(issues).find(([, message]) => message)?.[0];
+  const fieldError = (field: keyof typeof issues) => submitted ? issues[field] : '';
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!date) {
-      setError('Scegli il giorno del ritiro.');
-      return;
-    }
-    if (!emailLooksRight) {
-      setError('Inserisci un indirizzo email valido.');
-      return;
-    }
-    if (!canBook) {
-      setError('Inserisci nome e un numero di telefono valido.');
-      return;
-    }
-    if (!addressLooksRight) {
-      setError('Scrivi l’indirizzo completo dove portiamo l’ordine.');
+    if (submitting) return;
+    setSubmitted(true);
+    if (firstIssue || !selectedDay) {
+      setError('');
+      const field = event.currentTarget.querySelector<HTMLElement>(`#checkout-${firstIssue}`);
+      window.requestAnimationFrame(() => field?.focus());
       return;
     }
 
-    const reservation = createReservation({
+    setSubmitting(true);
+    const reservation = await createReservation({
       name,
       phone,
       email,
-      date,
+      date: selectedDay.iso,
       fulfillment: mode,
       address:
         mode === 'delivery'
           ? [address.trim(), city.trim()].filter(Boolean).join(', ')
           : '',
     });
+    setSubmitting(false);
     if (!reservation) {
-      setError('Non riesco a salvare la prenotazione: ricarica la pagina e riprova.');
+      setError('Il giorno scelto non è più disponibile. Scegli un altro giorno.');
       return;
     }
     navigate(`/prenotazione/${reservation.id}`);
@@ -142,14 +143,14 @@ export function Checkout() {
         </p>
       </header>
 
-      <form className="checkout__grid" onSubmit={submit}>
+      <form className="checkout__grid" onSubmit={submit} noValidate>
         <div className="checkout__col">
           <section className="panel">
             <header className="panel__head">
               <span className="panel__step">01</span>
               <div>
-                <h2>{mode === 'delivery' ? t('checkout.dayDelivery') : t('checkout.day')}</h2>
-                <p>Le domeniche e i giorni di chiusura non sono prenotabili.</p>
+                <h2>{mode === 'delivery' ? t('checkout.dayDelivery') : t('checkout.day')} <span className="field-required" aria-hidden="true">*</span></h2>
+                <p>I giorni contrassegnati con «Chiuso» e un asterisco non sono prenotabili.</p>
               </div>
             </header>
 
@@ -188,29 +189,46 @@ export function Checkout() {
               </div>
             )}
 
-            <div className="days" role="list">
-              {days.map((day) => (
+            <div
+              id="checkout-date"
+              className="days"
+              role="group"
+              tabIndex={-1}
+              aria-label="Giorno della prenotazione, obbligatorio"
+              aria-invalid={Boolean(fieldError('date'))}
+              aria-describedby={fieldError('date') ? 'checkout-date-error' : undefined}
+            >
+              {days.map((day, index) => (
+                <Fragment key={day.iso}>
+                  {(index === 0 || day.month !== days[index - 1].month) && (
+                    <h3 className="days__month">{day.month}</h3>
+                  )}
                 <button
-                  key={day.iso}
                   type="button"
-                  role="listitem"
-                  className={`day ${date === day.iso ? 'is-selected' : ''} ${
+                  className={`day ${!day.closed && date === day.iso ? 'is-selected' : ''} ${
                     day.closed ? 'is-disabled' : ''
                   }`}
                   disabled={day.closed}
+                  aria-pressed={!day.closed && date === day.iso}
+                  aria-label={`${longDate(day.iso)}: ${day.closed ? 'Chiuso' : openingHoursLabel(day)}`}
                   onClick={() => {
                     setDate(day.iso);
                     setError('');
                   }}
-                  title={day.closureLabel ?? (day.closed ? 'Chiuso' : longDate(day.iso))}
+                  title={day.closed ? (day.closureLabel ?? 'Chiuso') : longDate(day.iso)}
                 >
                   <span className="day__weekday">{day.weekday}</span>
                   <span className="day__num">{day.day}</span>
-                  <span className="day__month">{day.month}</span>
-                  {day.closed && <span className="day__badge">Chiuso</span>}
+                  <span className="day__hours">
+                    {day.closed ? <span>Chiuso <span className="field-required" aria-hidden="true">*</span></span> : day.windows.map(({ from, to }) => (
+                      <span key={`${from}-${to}`}>{from}–{to}</span>
+                    ))}
+                  </span>
                 </button>
+                </Fragment>
               ))}
             </div>
+            {fieldError('date') && <p className="checkout__field-error" id="checkout-date-error">{issues.date}</p>}
 
             {mode === 'delivery' && (
               <div className="field-row modes__address">
@@ -218,6 +236,9 @@ export function Checkout() {
                   <span>Indirizzo di consegna</span>
                   <input
                     type="text"
+                    id="checkout-address"
+                    aria-invalid={Boolean(fieldError('address'))}
+                    aria-describedby={fieldError('address') ? 'checkout-address-error' : undefined}
                     value={address}
                     onChange={(event) => {
                       setAddress(event.target.value);
@@ -226,6 +247,7 @@ export function Checkout() {
                     placeholder="Es. Via Roma 12"
                     autoComplete="street-address"
                   />
+                  {fieldError('address') && <small className="checkout__field-error" id="checkout-address-error">{issues.address}</small>}
                 </label>
                 <label className="field">
                   <span>Città e CAP</span>
@@ -257,6 +279,9 @@ export function Checkout() {
                 <span>Nome e cognome <span className="field-required" aria-hidden="true">*</span></span>
                 <input
                   type="text"
+                  id="checkout-name"
+                  aria-invalid={Boolean(fieldError('name'))}
+                  aria-describedby={fieldError('name') ? 'checkout-name-error' : undefined}
                   value={name}
                   onChange={(event) => {
                     setName(event.target.value);
@@ -266,11 +291,15 @@ export function Checkout() {
                   autoComplete="name"
                   required
                 />
+                {fieldError('name') && <small className="checkout__field-error" id="checkout-name-error">{issues.name}</small>}
               </label>
               <label className="field">
                 <span>Telefono <span className="field-required" aria-hidden="true">*</span></span>
                 <input
                   type="tel"
+                  id="checkout-phone"
+                  aria-invalid={Boolean(fieldError('phone'))}
+                  aria-describedby={fieldError('phone') ? 'checkout-phone-error' : undefined}
                   value={phone}
                   onChange={(event) => {
                     setPhone(event.target.value);
@@ -280,6 +309,7 @@ export function Checkout() {
                   autoComplete="tel"
                   required
                 />
+                {fieldError('phone') && <small className="checkout__field-error" id="checkout-phone-error">{issues.phone}</small>}
               </label>
             </div>
 
@@ -287,6 +317,9 @@ export function Checkout() {
               <span>Email (obbligatoria) <span className="field-required" aria-hidden="true">*</span></span>
               <input
                 type="email"
+                id="checkout-email"
+                aria-invalid={Boolean(fieldError('email'))}
+                aria-describedby={fieldError('email') ? 'checkout-email-error checkout-email-note' : 'checkout-email-note'}
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -296,7 +329,8 @@ export function Checkout() {
                 autoComplete="email"
                 required
               />
-              <em className="field-note">
+              {fieldError('email') && <small className="checkout__field-error" id="checkout-email-error">{issues.email}</small>}
+              <em className="field-note" id="checkout-email-note">
                 Riceverai a questo indirizzo la conferma del tuo ordine.
               </em>
             </label>
@@ -367,11 +401,12 @@ export function Checkout() {
             <strong>{money(total)}</strong>
           </div>
 
-          <div className={date ? 'summary__pickup is-selected' : 'summary__pickup'} aria-live="polite">
+          <div className={selectedDay ? 'summary__pickup is-selected' : 'summary__pickup'} aria-live="polite">
             <span className="summary__pickup-label">
               {mode === 'delivery' ? 'Consegna' : 'Ritiro'}
             </span>
-            <strong>{date ? longDate(date) : 'Giorno da scegliere'}</strong>
+            <strong>{selectedDay ? longDate(selectedDay.iso) : 'Giorno da scegliere'}</strong>
+            {mode === 'pickup' && selectedDay && <span>{openingHoursLabel(selectedDay)}</span>}
             {mode === 'delivery' && address.trim() && (
               <span>{[address.trim(), city.trim()].filter(Boolean).join(', ')}</span>
             )}
@@ -411,8 +446,11 @@ export function Checkout() {
               {error}
             </p>
           )}
+          {submitted && firstIssue && (
+            <p className="form-error" role="alert">Controlla i campi evidenziati e correggili per confermare l’ordine.</p>
+          )}
 
-          <button type="submit" className="btn btn--primary btn--block" disabled={!canBook}>
+          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
             {t('checkout.submit')}
           </button>
           <p className="summary__note">{t('checkout.note')}</p>

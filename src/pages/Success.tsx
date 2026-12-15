@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { openingHoursFor, openingHoursLabel } from '../../lib/opening-hours.js';
 import { useShop, useText } from '../store/ShopContext';
 import { fillText } from '../content/texts';
 import { buildCalendarFile, downloadCalendarFile, longDate, money } from '../utils';
@@ -25,6 +26,7 @@ export function Success() {
   }
 
   const isDelivery = reservation.fulfillment === 'delivery';
+  const opening = openingHoursFor(reservation.date, state.hours, state.closures);
 
   const addToCalendar = () => {
     const content = buildCalendarFile(reservation, "Dolci D'Angelo", state.contacts.address);
@@ -68,6 +70,12 @@ export function Success() {
             <dt>{isDelivery ? 'Consegna' : 'Ritiro'}</dt>
             <dd>{longDate(reservation.date)}</dd>
           </div>
+          {!isDelivery && (
+            <div>
+              <dt>Orario di apertura</dt>
+              <dd>{opening.closed ? 'Chiuso' : openingHoursLabel(opening)}</dd>
+            </div>
+          )}
           {isDelivery && reservation.address && (
             <div>
               <dt>Indirizzo</dt>

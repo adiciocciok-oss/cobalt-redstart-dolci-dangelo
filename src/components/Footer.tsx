@@ -1,11 +1,39 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop, useText } from '../store/ShopContext';
-import { hoursSummary } from '../utils';
+import { hoursSummary, longDate } from '../utils';
+import { openingHoursLabel, specialHours } from '../../lib/opening-hours.js';
+
+const holidayHoursEnd = Date.parse('2026-12-28T00:00:00+01:00');
+const christmasDates = Object.keys(specialHours).filter((date) => date.startsWith('2026-12-') && date < '2026-12-28');
+const newYearDates = ['2026-12-31', '2027-01-01'];
+const holidayHours = [
+  ...christmasDates.filter((date) => !specialHours[date].closed).map((date) =>
+    [longDate(date).replace(/ 2026$/, ''), openingHoursLabel(specialHours[date])],
+  ),
+  [`${christmasDates.filter((date) => specialHours[date].closed).map((date) => Number(date.slice(-2))).join(', ').replace(/, (?=[^,]+$)/, ' e ')} dicembre`, 'Chiuso'],
+];
 
 export function Footer() {
   const { state } = useShop();
   const t = useText();
   const days = hoursSummary(state.hours);
+  const [showHolidayHours, setShowHolidayHours] = useState(() => Date.now() < holidayHoursEnd);
+  const [showNewYearHours, setShowNewYearHours] = useState(() => Date.now() < Date.parse('2027-01-02T00:00:00+01:00'));
+
+  useEffect(() => {
+    let timer: number;
+    const update = () => {
+      const now = Date.now();
+      const newYearEnd = Date.parse('2027-01-02T00:00:00+01:00');
+      setShowHolidayHours(now < holidayHoursEnd);
+      setShowNewYearHours(now < newYearEnd);
+      const remaining = (now < holidayHoursEnd ? holidayHoursEnd : newYearEnd) - now;
+      if (remaining > 0) timer = window.setTimeout(update, Math.min(remaining, 2_147_483_647));
+    };
+    update();
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <footer className="footer">
@@ -36,6 +64,35 @@ export function Footer() {
               </li>
             ))}
           </ul>
+          {showHolidayHours && (
+            <section className="footer__holiday" aria-labelledby="footer-holiday-title">
+              <h4 id="footer-holiday-title"><span aria-hidden="true">✦</span> Orari speciali di Natale</h4>
+              <ul>
+                {holidayHours.map(([day, hours]) => (
+                  <li key={day}>
+                    <span>{day}</span><span>· {hours}</span>
+                  </li>
+                ))}
+              </ul>
+              <p>Negli altri giorni restano invariati i consueti orari di apertura.</p>
+            </section>
+          )}
+          {showNewYearHours && (
+            <section className="footer__holiday" aria-labelledby="footer-new-year-title">
+              <h4 id="footer-new-year-title">Orari di Capodanno</h4>
+              <ul>
+                {newYearDates.map((date) => {
+                  const opening = specialHours[date];
+                  return (
+                    <li key={date}>
+                      <span>{longDate(date)}</span>
+                      <span>· {opening.closed ? 'Chiuso' : openingHoursLabel(opening)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="footer__col">

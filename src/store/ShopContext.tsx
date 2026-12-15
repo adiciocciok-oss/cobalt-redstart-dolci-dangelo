@@ -25,7 +25,7 @@ import type {
 import { APPLE_PANETTONE_IMAGE, PANETTONE_BASE_PRICE, seedProducts } from '../data/products';
 import { cartLineId, priceWithPackaging, seedPackaging } from '../data/packaging';
 import { todayISO } from '../utils';
-import { defaultHours } from '../components/Reviews';
+import { defaultHours, openingHoursFor } from '../../lib/opening-hours.js';
 import { notifyReservation } from '../notifications';
 import { DEFAULT_TEXTS } from '../content/texts';
 import { serverLogin, serverLogout } from '../admin';
@@ -252,7 +252,9 @@ interface ShopContextValue {
     date: string;
     fulfillment?: Fulfillment;
     address?: string;
-  }) => Reservation | null;
+  }) => Promise<Reservation | null>;
+  publishOpeningSchedule: () => void;
+  scheduleError: string;
   saveOptions: (options: ShopOptions) => void;
   /** Salva i testi cambiati: le chiavi uguali al default si tolgono. */
   saveTexts: (texts: Record<string, string>) => void;
@@ -272,10 +274,71 @@ interface ShopContextValue {
 
 const ShopContext = createContext<ShopContextValue | null>(null);
 
+type OpeningSchedule = Pick<ShopState, 'hours' | 'closures'>;
+
+async function fetchOpeningSchedule(): Promise<OpeningSchedule | null> {
+  if (import.meta.env.DEV) return null;
+  const response = await fetch('/api/opening-hours', { cache: 'no-store' });
+  if (!response.ok) throw new Error('opening_hours_unavailable');
+  return (await response.json()).schedule;
+}
+
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ShopState>(loadState);
   const [cartOpen, setCartOpen] = useState(false);
   const [storageError, setStorageError] = useState('');
+  const [scheduleError, setScheduleError] = useState('');
+  const scheduleWrites = useRef(Promise.resolve());
+  const scheduleRevision = useRef(0);
+  const pendingScheduleWrites = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      if (pendingScheduleWrites.current || scheduleError) return;
+      const revision = scheduleRevision.current;
+      try {
+        const schedule = await fetchOpeningSchedule();
+        if (schedule && active && revision === scheduleRevision.current) {
+          setState((prev) => ({ ...prev, ...schedule }));
+        }
+      } catch {
+        // The last known schedule remains available while the service is unreachable.
+      }
+    };
+    void refresh();
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, [scheduleError]);
+
+  const saveOpeningSchedule = useCallback((schedule: OpeningSchedule) => {
+    setState((prev) => ({ ...prev, ...schedule }));
+    if (import.meta.env.DEV) return;
+    const revision = ++scheduleRevision.current;
+    pendingScheduleWrites.current += 1;
+    scheduleWrites.current = scheduleWrites.current.then(async () => {
+      try {
+        const response = await fetch('/api/opening-hours', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(schedule),
+        });
+        if (!response.ok || !(await response.json()).ok) throw new Error('opening_hours_not_saved');
+        if (revision === scheduleRevision.current) setScheduleError('');
+      } catch {
+        if (revision === scheduleRevision.current) {
+          setScheduleError('Orari salvati su questo dispositivo. Il sito pubblico non è stato aggiornato.');
+        }
+      } finally {
+        pendingScheduleWrites.current -= 1;
+      }
+    });
+  }, []);
 
   // Payload already on disk: the effect below skips it, so a change written
   // ahead of time (a product with its photos) is never written twice.
@@ -469,7 +532,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   );
 
   const createReservation = useCallback(
-    (input: {
+    async (input: {
       name: string;
       phone: string;
       email?: string;
@@ -478,6 +541,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       address?: string;
     }) => {
       if (cartLines.length === 0) return null;
+      const schedule = await fetchOpeningSchedule().catch(() => null);
+      if (schedule) setState((prev) => ({ ...prev, ...schedule }));
+      const pickupHours = openingHoursFor(
+        input.date,
+        schedule?.hours ?? state.hours,
+        schedule?.closures ?? state.closures,
+      );
+      if (pickupHours.closed) return null;
       // La consegna vale solo se il titolare l'ha accesa: il resto è ritiro.
       const delivery = input.fulfillment === 'delivery' && state.options.homeDelivery;
       const deliveryFee = delivery ? state.options.deliveryFee : 0;
@@ -500,6 +571,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         email: input.email?.trim() ?? '',
         date: input.date,
         time: '',
+        pickupHours: delivery ? undefined : pickupHours.windows,
         items,
         notes: '',
         fulfillment: delivery ? 'delivery' : 'pickup',
@@ -517,7 +589,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       void notifyReservation(reservation);
       return reservation;
     },
-    [cartLines, state.packaging, state.options],
+    [cartLines, state.packaging, state.options, state.hours, state.closures],
   );
 
   const toggleCollected = useCallback((id: string) => {
@@ -534,21 +606,21 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateDay = useCallback((weekday: string, day: DayHours) => {
-    setState((prev) => ({ ...prev, hours: { ...prev.hours, [weekday]: day } }));
-  }, []);
+    saveOpeningSchedule({ hours: { ...state.hours, [weekday]: day }, closures: state.closures });
+  }, [saveOpeningSchedule, state.hours, state.closures]);
 
   const addClosure = useCallback((closure: Omit<Closure, 'id'>) => {
-    setState((prev) => ({
-      ...prev,
-      closures: [...prev.closures, { ...closure, id: makeId() }].sort((a, b) =>
+    saveOpeningSchedule({
+      hours: state.hours,
+      closures: [...state.closures, { ...closure, id: makeId() }].sort((a, b) =>
         a.from.localeCompare(b.from),
       ),
-    }));
-  }, []);
+    });
+  }, [saveOpeningSchedule, state.hours, state.closures]);
 
   const removeClosure = useCallback((id: string) => {
-    setState((prev) => ({ ...prev, closures: prev.closures.filter((c) => c.id !== id) }));
-  }, []);
+    saveOpeningSchedule({ hours: state.hours, closures: state.closures.filter((c) => c.id !== id) });
+  }, [saveOpeningSchedule, state.hours, state.closures]);
 
   const addReview = useCallback((review: Omit<Review, 'id'>) => {
     setState((prev) => ({
@@ -595,6 +667,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     state,
     products: state.products,
     storageError,
+    scheduleError,
+    publishOpeningSchedule: () => saveOpeningSchedule({ hours: state.hours, closures: state.closures }),
     cartCount,
     cartTotal,
     cartOpen,
