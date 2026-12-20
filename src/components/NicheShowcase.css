@@ -229,10 +229,12 @@
 }
 
 .vs-card__figure {
+  --vs-figure-height: clamp(150px, 15vw, 230px);
   position: relative;
   display: block;
   width: 100%;
-  height: clamp(150px, 15vw, 230px);
+  height: var(--vs-figure-height);
+  margin-top: calc(var(--vs-figure-height) * 0.2);
   margin-bottom: clamp(12px, 1.6vw, 20px);
 }
 
@@ -243,6 +245,8 @@
   height: 100%;
   object-fit: contain;
   object-position: bottom center;
+  scale: 1.02;
+  transform-origin: center bottom;
   filter: var(--vs-photo-tone) drop-shadow(0 16px 20px rgba(88, 62, 28, 0.12));
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 420ms ease;
 }
@@ -358,6 +362,7 @@
 }
 
 .vs-detail__art {
+  --vs-detail-photo-height: min(34vh, 320px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -366,31 +371,36 @@
   gap: 10px;
   padding: clamp(10px, 2vw, 22px);
   border-radius: 16px;
-  background: radial-gradient(70% 60% at 50% 42%, #ffffff, #f8f6f1 72%, #f3f0e9);
+  background: #f8f1e4;
   overflow: hidden;
-}
-
-.vs-detail__art::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 7%;
-  width: 62%;
-  height: 9%;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(90, 63, 26, 0.3), rgba(90, 63, 26, 0));
-  filter: blur(6px);
+  isolation: isolate;
 }
 
 .vs-detail__art > img {
   position: relative;
   z-index: 1;
-  width: auto;
-  max-width: 100%;
-  max-height: min(34vh, 320px);
+  width: 100%;
+  height: var(--vs-detail-photo-height);
+  margin-block: calc(var(--vs-detail-photo-height) * 0.1);
   object-fit: contain;
   filter: var(--vs-photo-tone) drop-shadow(0 16px 22px rgba(74, 52, 24, 0.16));
+}
+
+.vs-detail__art > img[data-product] {
+  scale: 1.02;
+}
+
+.vs-detail__art > img.vs-detail__package-photo {
+  filter: brightness(1.09);
+  mix-blend-mode: multiply;
+}
+
+.vs-detail__art > img.vs-detail__gift-photo {
+  scale: 1.1;
+}
+
+.vs-detail__art > img.vs-detail__bag-photo {
+  scale: 1.2;
 }
 
 .vs-card__figure img,
@@ -406,6 +416,38 @@
 .vs-card__figure img[data-product="panettone-zafferano-albicocche"],
 .vs-detail__art > img[data-product="panettone-zafferano-albicocche"] {
   --vs-photo-tone: brightness(1);
+}
+
+.vs-photo-nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #103a32;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.vs-photo-nav button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #b9975b;
+  border-radius: 50%;
+  background: #fffaf1;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.vs-photo-nav button:hover {
+  background: #f3e5c7;
+}
+
+.vs-photo-nav button:focus-visible {
+  outline: 2px solid #103a32;
+  outline-offset: 3px;
 }
 
 .vs-thumbs {
@@ -578,6 +620,28 @@
   border-color: var(--vs-green);
   background: #f5faf7;
   box-shadow: inset 0 0 0 1px var(--vs-green);
+}
+
+.vs-pack__opt.is-on[data-packaging="scatola-regalo"] {
+  background: var(--mint-light);
+  border-color: var(--mint-deep);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--mint-deep);
+}
+
+.vs-pack__opt.is-previewed {
+  background: #fcf0d7;
+}
+
+.vs-pack__opt.is-previewed:not(.is-on) {
+  border-color: #9a6b27;
+}
+
+.vs-pack__opt.is-previewed .vs-pack__name strong {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f0d8a1;
+  color: #543710;
 }
 
 .vs-pack__opt:focus-visible {
@@ -773,7 +837,7 @@
 
   .vs-hero__art {
     min-height: 0;
-    height: clamp(280px, 68vw, 520px);
+    height: min(125vw, 520px);
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
     -webkit-mask-composite: source-over;
@@ -781,7 +845,7 @@
   }
 
   .vs-hero__art img {
-    object-position: 90% 58%;
+    object-position: 92% center;
   }
 
   .vs-detail__panel {
@@ -791,8 +855,8 @@
     padding: 18px 18px 22px;
   }
 
-  .vs-detail__art img {
-    max-height: min(34vh, 250px);
+  .vs-detail__art {
+    --vs-detail-photo-height: min(34vh, 250px);
   }
 
   .vs-detail__name {
@@ -815,7 +879,7 @@
   }
 
   .vs-card__figure {
-    height: clamp(130px, 40vw, 170px);
+    --vs-figure-height: clamp(130px, 40vw, 170px);
   }
 
   .vs-card__cta {

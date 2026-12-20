@@ -16,6 +16,8 @@ import './NicheShowcase.css';
 
 /** Massimo per singolo panettone: lo stesso tetto che applica la function dell'email. */
 const MAX_QTY = 20;
+const giftPhoto = '/images/panettoni/scatola-regalo-avorio.png';
+const bagPhoto = '/images/panettoni/busta-dolci-dangelo.png';
 
 const showcaseOrder: Record<string, number> = {
   'panettone-tradizionale': -5,
@@ -43,13 +45,33 @@ export function NicheShowcase() {
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
-  const [packId, setPackId] = useState(defaultPack);
+  const [packId, setPackId] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
 
   const index = items.findIndex((item) => item.id === openId);
   const shown = index < 0 ? null : items[index];
   const selectedPackId = packaging.some((pack) => pack.id === packId) ? packId : defaultPack;
+  const bagAvailable = packaging.some((pack) => pack.id === 'scatola-regalo');
+  const giftAvailable = packaging.some((pack) => pack.id === 'senza-confezione');
+  const gallery = shown ? [...new Set([
+    shown.image,
+    ...(shown.images ?? []),
+    ...(bagAvailable ? [bagPhoto] : []),
+    ...(giftAvailable ? [giftPhoto] : []),
+  ])] : [];
+  const packagingPhoto = selectedPackId === 'senza-confezione'
+    ? giftPhoto
+    : packId === 'scatola-regalo' && selectedPackId === packId ? bagPhoto : undefined;
+  const photoIndex = Math.max(0, gallery.indexOf(photo ?? packagingPhoto ?? shown?.image ?? ''));
+  const activePhoto = gallery[photoIndex];
+  const showGiftPhoto = activePhoto === giftPhoto;
+  const showBagPhoto = activePhoto === bagPhoto;
   const unitPrice = shown ? priceWithPackaging(shown, packaging, selectedPackId) : 0;
+
+  const selectGalleryPhoto = (src: string) => {
+    setPhoto(src);
+    setPackId(src === giftPhoto ? 'senza-confezione' : bagAvailable ? 'scatola-regalo' : defaultPack);
+  };
 
   const triggers = useRef(new Map<string, HTMLButtonElement | null>());
   const openIdRef = useRef<string | null>(null);
@@ -67,7 +89,7 @@ export function NicheShowcase() {
   // Cambiando panettone quantità, confezione e foto ripartono da capo.
   useEffect(() => {
     setQty(1);
-    setPackId(defaultPack);
+    setPackId('');
     setPhoto(null);
   }, [openId, defaultPack]);
 
@@ -129,10 +151,10 @@ export function NicheShowcase() {
 
         <div className="vs-hero__art">
           <img
-            src="/images/vetrina/hero-panettone-feste-ridotto.png"
+            src="/images/vetrina/hero-panettone-natale-ridotto.png"
             width={1448}
             height={1086}
-            alt="Panettone con uvetta e canditi e una fetta su un’alzata dorata, tra rami d’abete e cristalli natalizi"
+            alt="Panettone Dolci D’Angelo su un’alzata dorata, tra rami d’abete e cristalli natalizi"
             fetchPriority="high"
           />
         </div>
@@ -197,18 +219,45 @@ export function NicheShowcase() {
               </button>
 
               <div className="vs-detail__art">
-                <img src={photo ?? shown.image} data-product={shown.id} alt="" />
-                {shown.images && shown.images.length > 1 && (
+                {showGiftPhoto ? (
+                  <img
+                    src={giftPhoto}
+                    className="vs-detail__package-photo vs-detail__gift-photo"
+                    alt="Panettone Dolci D’Angelo con scatola regalo rossa e cordoncini dorati"
+                  />
+                ) : showBagPhoto ? (
+                  <img
+                    src={bagPhoto}
+                    className="vs-detail__package-photo vs-detail__bag-photo"
+                    alt="Panettone Dolci D’Angelo su sfondo avorio"
+                  />
+                ) : (
+                  <img src={activePhoto} data-product={shown.id} alt={shown.name} />
+                )}
+                <div className="vs-photo-nav" role="group" aria-label="Sfoglia le immagini del prodotto">
+                  <button
+                    type="button"
+                    aria-label="Foto precedente"
+                    onClick={() => selectGalleryPhoto(gallery[(photoIndex - 1 + gallery.length) % gallery.length])}
+                  >←</button>
+                  <span aria-live="polite">{photoIndex + 1} / {gallery.length}</span>
+                  <button
+                    type="button"
+                    aria-label="Foto successiva"
+                    onClick={() => selectGalleryPhoto(gallery[(photoIndex + 1) % gallery.length])}
+                  >→</button>
+                </div>
+                {!showGiftPhoto && !showBagPhoto && shown.images && shown.images.length > 1 && (
                   <div className="vs-thumbs" role="group" aria-label="Foto del panettone">
                     {shown.images.map((src, photoIndex) => (
                       <button
                         type="button"
                         key={src}
                         className={`vs-thumbs__item ${
-                          (photo ?? shown.image) === src ? 'is-on' : ''
+                          activePhoto === src ? 'is-on' : ''
                         }`}
-                        onClick={() => setPhoto(src)}
-                        aria-pressed={(photo ?? shown.image) === src}
+                        onClick={() => selectGalleryPhoto(src)}
+                        aria-pressed={activePhoto === src}
                         aria-label={`Foto ${photoIndex + 1}`}
                       >
                         <img src={src} alt="" />
@@ -245,13 +294,17 @@ export function NicheShowcase() {
                         <button
                           type="button"
                           key={pack.id}
-                          className={`vs-pack__opt ${selectedPackId === pack.id ? 'is-on' : ''}`}
-                          onClick={() => setPackId(pack.id)}
+                          data-packaging={pack.id}
+                          className={`vs-pack__opt${selectedPackId === pack.id ? ' is-on' : ''}${showGiftPhoto && pack.id === 'senza-confezione' ? ' is-previewed' : ''}`}
+                          onClick={() => {
+                            setPackId(pack.id);
+                            setPhoto(null);
+                          }}
                           aria-pressed={selectedPackId === pack.id}
                         >
                           <span className="vs-pack__name">
                             {pack.name}
-                            {pack.id !== 'scatola-regalo' && extra !== 0 && (
+                            {pack.id !== 'scatola-regalo' && pack.id !== 'senza-confezione' && extra !== 0 && (
                               <strong>{extra > 0 ? '+' : ''}{money(extra)}</strong>
                             )}
                           </span>
