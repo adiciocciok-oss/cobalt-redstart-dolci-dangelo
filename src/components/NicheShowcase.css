@@ -371,7 +371,7 @@
   gap: 10px;
   padding: clamp(10px, 2vw, 22px);
   border-radius: 16px;
-  background: #f8f1e4;
+  background: #f3efed;
   overflow: hidden;
   isolation: isolate;
 }
@@ -391,7 +391,7 @@
 }
 
 .vs-detail__art > img.vs-detail__package-photo {
-  filter: brightness(1.09);
+  filter: brightness(1.15) saturate(0.94);
   mix-blend-mode: multiply;
 }
 
@@ -400,7 +400,7 @@
 }
 
 .vs-detail__art > img.vs-detail__bag-photo {
-  scale: 1.2;
+  scale: 1.56;
 }
 
 .vs-card__figure img,
@@ -630,18 +630,24 @@
 }
 
 .vs-pack__opt.is-previewed {
-  background: #fcf0d7;
+  background: #a51f35;
+  border-color: #761326;
+  color: #fff;
 }
 
-.vs-pack__opt.is-previewed:not(.is-on) {
-  border-color: #9a6b27;
+.vs-pack__opt.is-previewed.is-on {
+  box-shadow: inset 0 0 0 1px #761326;
+}
+
+.vs-pack__opt.is-previewed em {
+  color: #ffedf0;
 }
 
 .vs-pack__opt.is-previewed .vs-pack__name strong {
   padding: 2px 6px;
   border-radius: 999px;
-  background: #f0d8a1;
-  color: #543710;
+  background: #fff0f2;
+  color: #761326;
 }
 
 .vs-pack__opt:focus-visible {
@@ -837,7 +843,8 @@
 
   .vs-hero__art {
     min-height: 0;
-    height: min(125vw, 520px);
+    height: auto;
+    aspect-ratio: 1.1;
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
     -webkit-mask-composite: source-over;
@@ -845,7 +852,7 @@
   }
 
   .vs-hero__art img {
-    object-position: 92% center;
+    object-position: right center;
   }
 
   .vs-detail__panel {

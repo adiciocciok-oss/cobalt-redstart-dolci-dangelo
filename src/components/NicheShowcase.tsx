@@ -16,7 +16,7 @@ import './NicheShowcase.css';
 
 /** Massimo per singolo panettone: lo stesso tetto che applica la function dell'email. */
 const MAX_QTY = 20;
-const giftPhoto = '/images/panettoni/scatola-regalo-avorio.png';
+const giftPhoto = '/images/panettoni/scatola-regalo-avorio.png?v=riflesso-grigio';
 const bagPhoto = '/images/panettoni/busta-dolci-dangelo.png';
 
 const showcaseOrder: Record<string, number> = {
@@ -151,7 +151,7 @@ export function NicheShowcase() {
 
         <div className="vs-hero__art">
           <img
-            src="/images/vetrina/hero-panettone-natale-ridotto.png"
+            src="/images/vetrina/hero-panettone-desktop.png"
             width={1448}
             height={1086}
             alt="Panettone Dolci D’Angelo su un’alzata dorata, tra rami d’abete e cristalli natalizi"
